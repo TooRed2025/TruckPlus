@@ -122,6 +122,7 @@ namespace RepoPlus
             if (!SemiFunc.RunIsLevel()) return;
             if (TeamWipeUsed) return;
             TruckReviveCredits += playerCount;
+            allPlayersDead = false;
             Main.BugLog($"Team wipe: truck revive credits +{playerCount}, current: {TruckReviveCredits}");
         }
 
