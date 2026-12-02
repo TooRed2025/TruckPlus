@@ -18,7 +18,6 @@ namespace RepoPlus
         //卡车复活
         public static ConfigEntry<int> TruckReviveLimit { get; private set; }
         public static ConfigEntry<bool> InstantRevive { get; private set; }
-        public static ConfigEntry<float> InstantReviveInterval { get; private set; }
         public static ConfigEntry<int> TruckReviveHealth { get; private set; }
         public static ConfigEntry<bool> AutoReviveAllPlayers { get; private set; }
 
@@ -35,8 +34,6 @@ namespace RepoPlus
         //团队传送机会
         public static bool TeamWipeUsed;
 
-        //头部检测间隔
-        private static readonly Dictionary<PlayerDeathHead, float> headLastCheck = [];
         private static readonly Dictionary<PlayerAvatar, float> healTimers = [];
 
         internal static void Init(ConfigFile config)
@@ -52,7 +49,6 @@ namespace RepoPlus
             AutoReviveAllPlayers = config.Bind<bool>(sec, "AutoReviveAllPlayers", false, "Auto revive all players when the whole team dies during a level");
             TruckReviveLimit = config.Bind(sec, "TruckReviveLimit", 10, new ConfigDescription("Max truck revives per level", new AcceptableValueRange<int>(0, 99)));
             InstantRevive = config.Bind(sec, "InstantRevive", true, "Instantly revive when a death head reaches the extraction point");
-            InstantReviveInterval = config.Bind(sec, "InstantReviveInterval", 1f, new ConfigDescription("Revive check interval (seconds)", new AcceptableValueRange<float>(0.1f, 5f)));
             TruckReviveHealth = config.Bind(sec, "TruckReviveHealth", 19,new ConfigDescription("Health after a truck revive", new AcceptableValueRange<int>(0, 49)));
             TruckReviveCredits = TruckReviveLimit.Value;
 
@@ -107,7 +103,6 @@ namespace RepoPlus
         //关卡开始时重置卡车复活次数、团灭标记和复活检测计时
         internal static void ResetTruckRevive()
         {
-            headLastCheck.Clear();
             healTimers.Clear();
             allPlayersDead = false;
             if (!SemiFunc.RunIsLevel()) return;
@@ -132,9 +127,7 @@ namespace RepoPlus
             if (!InstantRevive.Value) return;
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
 
-            if (headLastCheck.TryGetValue(head, out float last) && Time.time - last < InstantReviveInterval.Value)
-                return;
-            headLastCheck[head] = Time.time;
+            if (!SemiFunc.PerSecond(1f, head)) return;
 
             if (!head.roomVolumeCheck.inTruck) return;
 
