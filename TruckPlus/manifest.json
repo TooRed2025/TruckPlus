@@ -1,6 +1,6 @@
 {
   "name": "TruckPlus",
-  "version_number": "1.0.0",
+  "version_number": "1.0.1",
   "website_url": "https://github.com/TooRed2025/TruckPlus",
   "description": "Enhanced truck features: instant revives, in-truck healing, kill-to-charge for the station, cheaper charging, and a team-wipe rescue.",
   "dependencies": [

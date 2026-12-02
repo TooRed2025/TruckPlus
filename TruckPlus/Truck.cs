@@ -109,6 +109,7 @@ namespace RepoPlus
         {
             headLastCheck.Clear();
             healTimers.Clear();
+            allPlayersDead = false;
             if (!SemiFunc.RunIsLevel()) return;
             TruckReviveCredits = TruckReviveLimit.Value;
             TeamWipeUsed = false;
