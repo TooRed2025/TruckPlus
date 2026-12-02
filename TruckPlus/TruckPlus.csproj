@@ -35,6 +35,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<None Include="..\README.md" Link="README.md" CopyToPluginOutputDirectory="Always" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<Publicize Include="Assembly-CSharp"
 		           PublicizeTarget="All"
 		           PublicizeCompilerGenerated="false"

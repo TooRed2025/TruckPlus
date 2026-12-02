@@ -2,7 +2,6 @@
 using Photon.Pun;
 using System.Collections.Generic;
 using UnityEngine;
-using static HurtCollider;
 
 namespace RepoPlus
 {
@@ -104,6 +103,7 @@ namespace RepoPlus
             station.chargeFloat = Mathf.Clamp01(station.chargeFloat + batteryPoints * 0.001f);
             station.chargeTotal = Mathf.Clamp(Mathf.RoundToInt(station.chargeFloat * 100f), 0, 100);
             StatsManager.instance.runStats["chargingStationChargeTotal"] = station.chargeTotal;
+            Main.BugLog($"Charging station charge increased by {batteryPoints}, current: {station.chargeTotal}");
         }
 
         //关卡开始时重置卡车复活次数、团灭标记和复活检测计时
