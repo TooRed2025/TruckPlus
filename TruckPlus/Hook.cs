@@ -11,6 +11,7 @@ namespace RepoPlus
             [HarmonyPostfix]
             public static void Update(PlayerAvatar __instance)
             {
+                if (__instance == null) return;
                 Truck.HealTick(__instance);
             }
 

@@ -66,16 +66,15 @@ namespace RepoPlus
         //充电桩充电消耗倍率
         internal static void BatteryChargeCost(ChargingStation station)
         {
-            if (station == null) return;
             station.batteryChargeCost *= CostMultiplier.Value;
         }
 
         //击杀回电
         internal static void OnEnemyDeath(EnemyHealth health)
         {
-            if (!EnableKillCharge.Value || health == null) return;
+            if (!EnableKillCharge.Value) return;
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
-            if (RunManager.instance == null || RunManager.instance.restarting) return;
+            if (RunManager.instance.restarting) return;
             if (!SemiFunc.RunIsLevel()) return;
 
             var parent = health.enemy?.EnemyParent;
@@ -98,7 +97,6 @@ namespace RepoPlus
             if (batteryPoints <= 0f) return;
 
             var station = ChargingStation.instance;
-            if (station == null) return;
 
             station.chargeFloat = Mathf.Clamp01(station.chargeFloat + batteryPoints * 0.001f);
             station.chargeTotal = Mathf.Clamp(Mathf.RoundToInt(station.chargeFloat * 100f), 0, 100);
@@ -136,9 +134,7 @@ namespace RepoPlus
                 return;
             headLastCheck[head] = Time.time;
 
-            bool inTruck = head.roomVolumeCheck.inTruck;
-
-            if (!inTruck) return;
+            if (!head.roomVolumeCheck.inTruck) return;
 
             if (TruckReviveCredits <= 0)
             {
@@ -148,27 +144,25 @@ namespace RepoPlus
             head.playerAvatar.Revive(true);
             head.playerAvatar.playerHealth.HealOther(TruckReviveHealth.Value, true);
             TruckReviveCredits--;
-            if (TruckReviveCredits == 0)
-                Main.BugLog("Revive credits exhausted");
             Main.BugLog($"Truck revive, credits left: {TruckReviveCredits}");
         }
 
         //卡车内持续回血
         internal static void HealTick(PlayerAvatar avatar)
         {
-            if (!EnableTruckHeal.Value || avatar == null) return;
+            if (!EnableTruckHeal.Value) return;
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
             if (avatar.isDisabled || avatar.deadSet) return;
             if (!SemiFunc.RunIsLevel()) return;
 
-            if (avatar.RoomVolumeCheck == null || !avatar.RoomVolumeCheck.inTruck)
+            if (!avatar.RoomVolumeCheck.inTruck)
             {
                 healTimers[avatar] = 0f;
                 return;
             }
 
             var ph = avatar.playerHealth;
-            if (ph == null || ph.health <= 0 || ph.health >= ph.maxHealth) return;
+            if (ph.health <= 0 || ph.health >= ph.maxHealth) return;
 
             healTimers.TryGetValue(avatar, out float t);
             t += Time.deltaTime;
@@ -196,7 +190,7 @@ namespace RepoPlus
 
             foreach (PlayerAvatar item in SemiFunc.PlayerGetList())
             {
-                if (!item.deadSet || item.playerDeathHead == null || item.playerDeathHead.physGrabObject == null) continue;
+                if (!item.deadSet) continue;
                 item.playerDeathHead.triggeredTimer = 0f;
                 item.playerDeathHead.physGrabObject.Teleport(truckTransform.position, Quaternion.identity);
             }
