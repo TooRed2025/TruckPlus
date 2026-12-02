@@ -159,7 +159,7 @@ namespace RepoPlus
             if (!EnableTruckHeal.Value || avatar == null) return;
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
             if (avatar.isDisabled || avatar.deadSet) return;
-            if (LevelGenerator.Instance == null || !LevelGenerator.Instance.Generated) return;
+            if (!SemiFunc.RunIsLevel()) return;
 
             if (avatar.RoomVolumeCheck == null || !avatar.RoomVolumeCheck.inTruck)
             {
