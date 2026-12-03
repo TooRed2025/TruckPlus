@@ -1,7 +1,8 @@
-﻿using BepInEx.Configuration;
+using BepInEx.Configuration;
 using Photon.Pun;
 using System.Collections.Generic;
 using UnityEngine;
+using static HurtCollider;
 
 namespace RepoPlus
 {
@@ -26,6 +27,18 @@ namespace RepoPlus
         public static ConfigEntry<int> TruckHealAmount;
         public static ConfigEntry<int> TruckHealInterval;
 
+        //全撤离点完成后在卡车里隐形
+        public static ConfigEntry<bool> HideInTruckAfterExtraction;
+
+        //车内体力恢复速度（0=关闭）
+        public static ConfigEntry<int> TruckEnergyRate;
+
+        //全员归队奖励（0=关闭）
+        public static ConfigEntry<int> TeamRewardPerPlayer;
+
+        //本关是否已发放
+        private static bool teamRewardGiven;
+
         //复活次数
         public static int TruckReviveCredits;
 
@@ -46,7 +59,7 @@ namespace RepoPlus
             Diff2Mul = config.Bind(sec, "KillChargeDifficulty2", 0.2f, new ConfigDescription("Difficulty 2 multiplier", new AcceptableValueRange<float>(0f, 1f)));
             Diff3Mul = config.Bind(sec, "KillChargeDifficulty3", 0.3f, new ConfigDescription("Difficulty 3 multiplier", new AcceptableValueRange<float>(0f, 1f)));
 
-            AutoReviveAllPlayers = config.Bind<bool>(sec, "AutoReviveAllPlayers", false, "Auto revive all players when the whole team dies during a level");
+            AutoReviveAllPlayers = config.Bind<bool>(sec, "AutoReviveAllPlayers", true, "Auto revive all players when the whole team dies during a level");
             TruckReviveLimit = config.Bind(sec, "TruckReviveLimit", 10, new ConfigDescription("Max truck revives per level", new AcceptableValueRange<int>(0, 99)));
             InstantRevive = config.Bind(sec, "InstantRevive", true, "Instantly revive when a death head reaches the extraction point");
             TruckReviveHealth = config.Bind(sec, "TruckReviveHealth", 19,new ConfigDescription("Health after a truck revive", new AcceptableValueRange<int>(0, 49)));
@@ -55,6 +68,10 @@ namespace RepoPlus
             EnableTruckHeal = config.Bind(sec, "EnableTruckHeal", true, "Continuously heal while inside the truck");
             TruckHealAmount = config.Bind(sec, "TruckHealAmount", 1, new ConfigDescription("Health restored per tick", new AcceptableValueRange<int>(1, 5)));
             TruckHealInterval = config.Bind(sec, "TruckHealInterval", 5, new ConfigDescription("Heal interval (seconds)", new AcceptableValueRange<int>(1, 10)));
+
+            HideInTruckAfterExtraction = config.Bind(sec, "HideInTruckAfterExtraction", true, "enemies stop noticing players inside the truck after all extraction points are completed");
+            TruckEnergyRate = config.Bind(sec, "TruckEnergyRate", 1, new ConfigDescription("The additional energy points recovered per second inside the truck", new AcceptableValueRange<int>(0, 20)));
+            TeamRewardPerPlayer = config.Bind(sec, "TeamRewardPerPlayer", 1, new ConfigDescription("Reward per player for team completion", new AcceptableValueRange<int>(0, 10)));
 
             Main.Log.LogInfo("TruckPlus loaded");
         }
@@ -105,6 +122,7 @@ namespace RepoPlus
         {
             healTimers.Clear();
             allPlayersDead = false;
+            teamRewardGiven = false;
             if (!SemiFunc.RunIsLevel()) return;
             TruckReviveCredits = TruckReviveLimit.Value;
             TeamWipeUsed = false;
@@ -115,9 +133,9 @@ namespace RepoPlus
         internal static void OnTeamWipe(int playerCount)
         {
             if (!SemiFunc.RunIsLevel()) return;
+            if (!AutoReviveAllPlayers.Value) return;
             if (TeamWipeUsed) return;
             TruckReviveCredits += playerCount;
-            allPlayersDead = false;
             Main.BugLog($"Team wipe: truck revive credits +{playerCount}, current: {TruckReviveCredits}");
         }
 
@@ -139,6 +157,7 @@ namespace RepoPlus
             head.playerAvatar.Revive(true);
             head.playerAvatar.playerHealth.HealOther(TruckReviveHealth.Value, true);
             TruckReviveCredits--;
+            allPlayersDead = false;
             Main.BugLog($"Truck revive, credits left: {TruckReviveCredits}");
         }
 
@@ -171,7 +190,7 @@ namespace RepoPlus
         //传送所有玩家到卡车
         internal static void ReviveToTruck()
         {
-            if (!AutoReviveAllPlayers.Value) return;
+            if (!AutoReviveAllPlayers.Value && !InstantRevive.Value) return;
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
             if (!SemiFunc.RunIsLevel()) return;
             if (!allPlayersDead) return;
@@ -214,6 +233,63 @@ namespace RepoPlus
 
             //团灭时按人数补充卡车复活次数
             OnTeamWipe(list.Count);
+        }
+
+        //全撤离点完成后，卡车内的玩家对敌人隐形
+        internal static bool IsHiddenInTruck(PlayerAvatar avatar)
+        {
+            if (!HideInTruckAfterExtraction.Value) return false;
+            if (!avatar.RoomVolumeCheck.inTruck) return false;
+            return RoundDirector.instance.allExtractionPointsCompleted;
+        }
+
+        //车内蹲下额外恢复体力
+        internal static void EnergyTick(PlayerAvatar avatar)
+        {
+            if (TruckEnergyRate.Value <= 0f) return;
+            if (!avatar.RoomVolumeCheck.inTruck) return;
+
+            var pc = PlayerController.instance;
+            if (pc.EnergyCurrent >= pc.EnergyStart) return;
+
+            float mul = avatar.isMoving ? 0.5f : 1f;
+            pc.EnergyCurrent = Mathf.Min(pc.EnergyCurrent + TruckEnergyRate.Value * mul * Time.deltaTime, pc.EnergyStart);
+        }
+
+        //结算前调用：全员存活且都在卡车里才按人数发钱（每关一次）
+        internal static void TeamReturnReward()
+        {
+            if (!SemiFunc.RunIsLevel()) return;
+            if (TeamRewardPerPlayer.Value <= 0 || teamRewardGiven) return;
+            if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
+            if (!RoundDirector.instance.allExtractionPointsCompleted) return;
+
+            var players = GameDirector.instance.PlayerList;
+
+            int valid = 0;
+            int dead = 0;
+            int outside = 0;
+            foreach (var p in players)
+            {
+                if (GameManager.Multiplayer() && (p.photonView == null || p.photonView.Owner == null)) continue;
+                valid++;
+                if (p.deadSet) { dead++; continue; }
+                if (!p.RoomVolumeCheck.inTruck) outside++;
+            }
+
+            if (dead > 0 || outside > 0)
+            {
+                Main.BugLog($"Team reward skipped: {dead} dead, {outside} not inside the truck");
+                return;
+            }
+
+            teamRewardGiven = true;
+
+            int reward = valid * TeamRewardPerPlayer.Value;
+            int cur = SemiFunc.StatGetRunCurrency();
+            SemiFunc.StatSetRunCurrency(cur + reward);
+
+            Main.BugLog($"Team reward: {valid} players x {TeamRewardPerPlayer.Value} = {reward}, balance {cur} -> {cur + reward}");
         }
     }
 }

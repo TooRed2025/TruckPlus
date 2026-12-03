@@ -22,6 +22,14 @@ namespace RepoPlus
                 if (__instance == null) return;
                 Truck.AllPlayersDeathSet();
             }
+
+            [HarmonyPatch(typeof(PlayerAvatar), "CrouchRestUpgrade")]
+            [HarmonyPostfix]
+            public static void CrouchRestUpgrade(PlayerAvatar __instance)
+            {
+                if (!__instance.upgradeCrouchRestActive) return;
+                Truck.EnergyTick(__instance);
+            }
         }
 
         [HarmonyPatch(typeof(PlayerDeathHead))]
@@ -75,5 +83,26 @@ namespace RepoPlus
             }
         }
 
+        [HarmonyPatch(typeof(EnemyVision))]
+        public static class EnemyVisionHook
+        {
+            [HarmonyPatch("VisionTrigger")]
+            [HarmonyPrefix]
+            public static bool VisionTrigger(PlayerAvatar player)
+            {
+                return !Truck.IsHiddenInTruck(player);
+            }
+        }
+
+        [HarmonyPatch(typeof(TruckScreenText))]
+        public static class TruckScreenTextHook
+        {
+            [HarmonyPatch("GotoNextLevel")]
+            [HarmonyPrefix]
+            public static void GotoNextLevel()
+            {
+                Truck.TeamReturnReward();
+            }
+        }
     }
 }
