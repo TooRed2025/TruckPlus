@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using static HurtCollider;
 
-namespace RepoPlus
+namespace TruckPlus
 {
     public static class Truck
     {

@@ -3,7 +3,7 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 
-namespace RepoPlus
+namespace TruckPlus
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
     public class Main : BaseUnityPlugin

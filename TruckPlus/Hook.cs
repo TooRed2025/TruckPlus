@@ -1,6 +1,6 @@
 ﻿using HarmonyLib;
 
-namespace RepoPlus
+namespace TruckPlus
 {
     public class Hook
     {
