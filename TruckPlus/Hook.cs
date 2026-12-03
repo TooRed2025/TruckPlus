@@ -46,7 +46,7 @@ namespace TruckPlus
             [HarmonyPostfix]
             public static void Trigger(PlayerDeathHead __instance)
             {
-                Truck.ReviveToTruck();
+                Truck.ReviveToTruck(__instance);
             }
         }
 
@@ -64,9 +64,9 @@ namespace TruckPlus
         [HarmonyPatch(typeof(LevelGenerator))]
         public static class LevelGeneratorHook
         {
-            [HarmonyPatch("StartRoomGeneration")]
+            [HarmonyPatch("GenerateDone")]
             [HarmonyPrefix]
-            public static void StartRoomGeneration()
+            public static void GenerateDone()
             {
                 Truck.ResetTruckRevive();
             }

@@ -17,7 +17,7 @@ namespace TruckPlus
         public static ConfigEntry<float> Diff3Mul;
 
         //卡车复活
-        public static ConfigEntry<int> TruckReviveLimit { get; private set; }
+        public static ConfigEntry<int> TruckReviveExtra { get; private set; }
         public static ConfigEntry<bool> InstantRevive { get; private set; }
         public static ConfigEntry<int> TruckReviveHealth { get; private set; }
         public static ConfigEntry<bool> AutoReviveAllPlayers { get; private set; }
@@ -60,10 +60,9 @@ namespace TruckPlus
             Diff3Mul = config.Bind(sec, "KillChargeDifficulty3", 0.3f, new ConfigDescription("Difficulty 3 multiplier", new AcceptableValueRange<float>(0f, 1f)));
 
             AutoReviveAllPlayers = config.Bind<bool>(sec, "AutoReviveAllPlayers", true, "Auto revive all players when the whole team dies during a level");
-            TruckReviveLimit = config.Bind(sec, "TruckReviveLimit", 10, new ConfigDescription("Max truck revives per level", new AcceptableValueRange<int>(0, 99)));
+            TruckReviveExtra = config.Bind(sec, "TruckReviveExtra", 4, new ConfigDescription("Extra truck revives per level", new AcceptableValueRange<int>(0, 20)));
             InstantRevive = config.Bind(sec, "InstantRevive", true, "Instantly revive when a death head reaches the extraction point");
             TruckReviveHealth = config.Bind(sec, "TruckReviveHealth", 19,new ConfigDescription("Health after a truck revive", new AcceptableValueRange<int>(0, 49)));
-            TruckReviveCredits = TruckReviveLimit.Value;
 
             EnableTruckHeal = config.Bind(sec, "EnableTruckHeal", true, "Continuously heal while inside the truck");
             TruckHealAmount = config.Bind(sec, "TruckHealAmount", 1, new ConfigDescription("Health restored per tick", new AcceptableValueRange<int>(1, 5)));
@@ -117,26 +116,29 @@ namespace TruckPlus
             Main.BugLog($"Charging station charge increased by {batteryPoints}, current: {station.chargeTotal}");
         }
 
+        //当前房间人数，单机算 1
+        private static int PlayerCount()
+        {
+            if (SemiFunc.IsMultiplayer())
+            {
+                int n = PhotonNetwork.PlayerList.Length;
+                if (n > 0) return n;
+            }
+            return 1;
+        }
+
         //关卡开始时重置卡车复活次数、团灭标记和复活检测计时
         internal static void ResetTruckRevive()
         {
             healTimers.Clear();
-            allPlayersDead = false;
             teamRewardGiven = false;
+            allPlayersDead = false;
             if (!SemiFunc.RunIsLevel()) return;
-            TruckReviveCredits = TruckReviveLimit.Value;
-            TeamWipeUsed = false;
-            Main.BugLog($"Truck revive credits reset to: {TruckReviveCredits}");
-        }
 
-        //团灭时按人数补充卡车复活次数
-        internal static void OnTeamWipe(int playerCount)
-        {
-            if (!SemiFunc.RunIsLevel()) return;
-            if (!AutoReviveAllPlayers.Value) return;
-            if (TeamWipeUsed) return;
-            TruckReviveCredits += playerCount;
-            Main.BugLog($"Team wipe: truck revive credits +{playerCount}, current: {TruckReviveCredits}");
+            TruckReviveCredits = TruckReviveExtra.Value + PlayerCount();
+            TeamWipeUsed = false;
+
+            Main.BugLog($"Truck revive credits reset to: {TruckReviveCredits}");
         }
 
         //死人头在卡车里时立即复活
@@ -149,11 +151,6 @@ namespace TruckPlus
 
             if (!head.roomVolumeCheck.inTruck) return;
 
-            if (TruckReviveCredits <= 0)
-            {
-                Main.BugLog($"Out of truck revive credits");
-                return;
-            }
             head.playerAvatar.Revive(true);
             head.playerAvatar.playerHealth.HealOther(TruckReviveHealth.Value, true);
             TruckReviveCredits--;
@@ -188,16 +185,22 @@ namespace TruckPlus
         }
 
         //传送所有玩家到卡车
-        internal static void ReviveToTruck()
+        internal static void ReviveToTruck(PlayerDeathHead head)
         {
             if (!AutoReviveAllPlayers.Value && !InstantRevive.Value) return;
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
             if (!SemiFunc.RunIsLevel()) return;
             if (!allPlayersDead) return;
             if (TeamWipeUsed) return;
+            //最后死亡的玩家在卡车里，先让他自己消耗复活次数
+            if (head.playerAvatar != null && head.playerAvatar.RoomVolumeCheck.inTruck && TruckReviveCredits > 0) return;
 
             Transform truckTransform = TruckSafetySpawnPoint.instance?.transform;
             if (truckTransform == null) return;
+
+            //团灭时按人数补充卡车复活次数
+            TruckReviveCredits += PlayerCount();
+            Main.BugLog($"Team wipe: truck revive credits +{PlayerCount()}，current: {TruckReviveCredits}");
 
             TeamWipeUsed = true;
             Main.BugLog($"Whole team dead, teleporting all death heads to the truck for auto revive");
@@ -230,9 +233,6 @@ namespace TruckPlus
 
             allPlayersDead = true;
             Main.BugLog($"All players are dead");
-
-            //团灭时按人数补充卡车复活次数
-            OnTeamWipe(list.Count);
         }
 
         //全撤离点完成后，卡车内的玩家对敌人隐形
@@ -256,7 +256,7 @@ namespace TruckPlus
             pc.EnergyCurrent = Mathf.Min(pc.EnergyCurrent + TruckEnergyRate.Value * mul * Time.deltaTime, pc.EnergyStart);
         }
 
-        //结算前调用：全员存活且都在卡车里才按人数发钱（每关一次）
+        //全员存活且都在卡车里才按人数发钱
         internal static void TeamReturnReward()
         {
             if (!SemiFunc.RunIsLevel()) return;
