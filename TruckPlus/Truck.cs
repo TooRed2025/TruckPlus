@@ -10,11 +10,11 @@ namespace TruckPlus
     {
         public static ConfigEntry<float> CostMultiplier { get; private set; }
 
-        public static ConfigEntry<bool> EnableKillCharge;
-        public static ConfigEntry<int> PointsPerKill;
-        public static ConfigEntry<float> Diff1Mul;
-        public static ConfigEntry<float> Diff2Mul;
-        public static ConfigEntry<float> Diff3Mul;
+        public static ConfigEntry<bool> EnableKillCharge { get; private set; }
+        public static ConfigEntry<int> PointsPerKill { get; private set; }
+        public static ConfigEntry<float> Diff1Mul { get; private set; }
+        public static ConfigEntry<float> Diff2Mul { get; private set; }
+        public static ConfigEntry<float> Diff3Mul { get; private set; }
 
         //卡车复活
         public static ConfigEntry<int> TruckReviveExtra { get; private set; }
@@ -23,29 +23,28 @@ namespace TruckPlus
         public static ConfigEntry<bool> AutoReviveAllPlayers { get; private set; }
 
         //卡车持续回血
-        public static ConfigEntry<bool> EnableTruckHeal;
-        public static ConfigEntry<int> TruckHealAmount;
-        public static ConfigEntry<int> TruckHealInterval;
+        public static ConfigEntry<bool> EnableTruckHeal { get; private set; }
+        public static ConfigEntry<int> TruckHealAmount { get; private set; }
 
         //全撤离点完成后在卡车里隐形
-        public static ConfigEntry<bool> HideInTruckAfterExtraction;
+        public static ConfigEntry<bool> HideInTruckAfterExtraction { get; private set; }
 
         //车内体力恢复速度（0=关闭）
-        public static ConfigEntry<int> TruckEnergyRate;
+        public static ConfigEntry<int> TruckEnergyRate { get; private set; }
 
         //全员归队奖励（0=关闭）
-        public static ConfigEntry<int> TeamRewardPerPlayer;
+        public static ConfigEntry<int> TeamRewardPerPlayer { get; private set; }
 
         //本关是否已发放
         private static bool teamRewardGiven;
 
         //复活次数
-        public static int TruckReviveCredits;
+        public static int TruckReviveCredits { get; private set; }
 
         public static bool allPlayersDead;
 
         //团队传送机会
-        public static bool TeamWipeUsed;
+        public static bool TeamWipeUsed { get; private set; }
 
         private static readonly Dictionary<PlayerAvatar, float> healTimers = [];
 
@@ -65,8 +64,7 @@ namespace TruckPlus
             TruckReviveHealth = config.Bind(sec, "TruckReviveHealth", 19,new ConfigDescription("Health after a truck revive", new AcceptableValueRange<int>(0, 49)));
 
             EnableTruckHeal = config.Bind(sec, "EnableTruckHeal", true, "Continuously heal while inside the truck");
-            TruckHealAmount = config.Bind(sec, "TruckHealAmount", 1, new ConfigDescription("Health restored per tick", new AcceptableValueRange<int>(1, 5)));
-            TruckHealInterval = config.Bind(sec, "TruckHealInterval", 5, new ConfigDescription("Heal interval (seconds)", new AcceptableValueRange<int>(1, 10)));
+            TruckHealAmount = config.Bind(sec, "TruckHealAmount", 1, new ConfigDescription("Health restored per tick", new AcceptableValueRange<int>(1, 10)));
 
             HideInTruckAfterExtraction = config.Bind(sec, "HideInTruckAfterExtraction", true, "enemies stop noticing players inside the truck after all extraction points are completed");
             TruckEnergyRate = config.Bind(sec, "TruckEnergyRate", 1, new ConfigDescription("The additional energy points recovered per second inside the truck", new AcceptableValueRange<int>(0, 20)));
@@ -116,7 +114,7 @@ namespace TruckPlus
             Main.BugLog($"Charging station charge increased by {batteryPoints}, current: {station.chargeTotal}");
         }
 
-        //当前房间人数，单机算 1
+        //当前房间人数
         private static int PlayerCount()
         {
             if (SemiFunc.IsMultiplayer())
@@ -150,6 +148,7 @@ namespace TruckPlus
             if (!SemiFunc.PerSecond(1f, head)) return;
 
             if (!head.roomVolumeCheck.inTruck) return;
+            if (TruckReviveCredits <= 0) return;
 
             head.playerAvatar.Revive(true);
             head.playerAvatar.playerHealth.HealOther(TruckReviveHealth.Value, true);
@@ -163,23 +162,13 @@ namespace TruckPlus
         {
             if (!EnableTruckHeal.Value) return;
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
-            if (avatar.isDisabled || avatar.deadSet) return;
             if (!SemiFunc.RunIsLevel()) return;
-
-            if (!avatar.RoomVolumeCheck.inTruck)
-            {
-                healTimers[avatar] = 0f;
-                return;
-            }
+            if (avatar.isDisabled || avatar.deadSet) return;
+            if (!SemiFunc.PerSecond(0.2f, avatar)) return;
+            if (!avatar.RoomVolumeCheck.inTruck) return;
 
             var ph = avatar.playerHealth;
             if (ph.health <= 0 || ph.health >= ph.maxHealth) return;
-
-            healTimers.TryGetValue(avatar, out float t);
-            t += Time.deltaTime;
-            healTimers[avatar] = t;
-            if (t < TruckHealInterval.Value) return;
-            healTimers[avatar] = 0f;
 
             ph.HealOther(Mathf.Min(TruckHealAmount.Value, ph.maxHealth - ph.health), false);
         }
@@ -187,7 +176,7 @@ namespace TruckPlus
         //传送所有玩家到卡车
         internal static void ReviveToTruck(PlayerDeathHead head)
         {
-            if (!AutoReviveAllPlayers.Value && !InstantRevive.Value) return;
+            if (!AutoReviveAllPlayers.Value || !InstantRevive.Value) return;
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
             if (!SemiFunc.RunIsLevel()) return;
             if (!allPlayersDead) return;

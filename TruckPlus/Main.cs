@@ -10,7 +10,7 @@ namespace TruckPlus
     {
         private const string PluginGuid = "TooRed.TruckPlus";
         private const string PluginName = "TruckPlus";
-        private const string PluginVersion = "1.0.3";
+        private const string PluginVersion = "1.0.4";
         internal static ManualLogSource Log { get; private set; }
         public static ConfigEntry<string> DeBug { get; private set; }
 

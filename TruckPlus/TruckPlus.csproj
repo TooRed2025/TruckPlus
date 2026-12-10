@@ -19,8 +19,6 @@
 			https://nuget.bepinex.dev/v3/index.json;
 			https://nuget.windows10ce.com/nuget/v3/index.json
 		</RestoreAdditionalProjectSources>
-		<EnableGameReferences>true</EnableGameReferences>
-		<EnableUnityReferences>true</EnableUnityReferences>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
@@ -29,26 +27,14 @@
 
 	<ItemGroup>
 		<PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
-		<PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" IncludeAssets="build" />
+		<PackageReference Include="UnityEngine.Modules" Version="6000.3.26" IncludeAssets="compile" PrivateAssets="all" />
+		<PackageReference Include="R.E.P.O.Modding.GameLibs.Steam" Version="*-*" PrivateAssets="all" />
 		<PackageReference Include="BepInEx.Core" Version="5.*" ExcludeAssets="runtime" />
 		<PackageReference Include="Linkoid.Repo.Plugin.Build" Version="*" PrivateAssets="all" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<None Include="..\README.md" Link="README.md" CopyToPluginOutputDirectory="Always" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<Publicize Include="Assembly-CSharp"
-		           PublicizeTarget="All"
-		           PublicizeCompilerGenerated="false"
-		           IncludeOriginalAttributesAttribute="false"
-		           Strip="false" />
-	</ItemGroup>
-	<ItemGroup>
-		<Reference Include="PhotonRealtime">
-			<HintPath>$(GameManagedDirectory)PhotonRealtime.dll</HintPath>
-			<Private>false</Private>
-		</Reference>
+		<None Include="..\CHANGELOG.md" Link="CHANGELOG.md" CopyToPluginOutputDirectory="Always" />
 	</ItemGroup>
 </Project>
