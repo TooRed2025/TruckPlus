@@ -303,9 +303,6 @@ namespace TruckPlus
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
             if (!SemiFunc.RunIsLevel()) return;
 
-            var spawn = TruckSafetySpawnPoint.instance;
-            if (spawn == null) return;
-
             for (int i = 0; i < PacksPerPoint.Value; i++)
             {
                 if (!TryPickWeighted(SupplyTiers, out string asset)) continue;
@@ -317,7 +314,7 @@ namespace TruckPlus
                     continue;
                 }
 
-                Vector3 pos = spawn.transform.position + Vector3.up * 0.8f
+                Vector3 pos = TruckSafetySpawnPoint.instance.transform.position + Vector3.up * 0.8f
                     + new Vector3(Random.Range(-0.4f, 0.4f), 0f, Random.Range(-0.4f, 0.4f));
 
                 SpawnItem(item, pos, Quaternion.identity);
