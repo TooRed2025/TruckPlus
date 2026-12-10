@@ -35,6 +35,12 @@ namespace TruckPlus
         //全员归队奖励（0=关闭）
         public static ConfigEntry<int> TeamRewardPerPlayer { get; private set; }
 
+        //复活保护时长（秒，0=关闭）
+        public static ConfigEntry<int> ReviveProtectSeconds { get; private set; }
+
+        //每个提取点完成时在卡车内生成的补给数量（0=关闭）
+        public static ConfigEntry<int> PacksPerPoint { get; private set; }
+
         //本关是否已发放
         private static bool teamRewardGiven;
 
@@ -46,7 +52,14 @@ namespace TruckPlus
         //团队传送机会
         public static bool TeamWipeUsed { get; private set; }
 
-        private static readonly Dictionary<PlayerAvatar, float> healTimers = [];
+        //提取点完成后生成的补给权重表
+        private static readonly (string asset, int weight)[] SupplyTiers =
+        {
+            ("Item Health Pack Small", 80),
+            ("Item Health Pack Medium", 15),
+            ("Item Health Pack Large", 4),
+            ("Item ReviveItem", 1),
+        };
 
         internal static void Init(ConfigFile config)
         {
@@ -69,6 +82,9 @@ namespace TruckPlus
             HideInTruckAfterExtraction = config.Bind(sec, "HideInTruckAfterExtraction", true, "enemies stop noticing players inside the truck after all extraction points are completed");
             TruckEnergyRate = config.Bind(sec, "TruckEnergyRate", 1, new ConfigDescription("The additional energy points recovered per second inside the truck", new AcceptableValueRange<int>(0, 20)));
             TeamRewardPerPlayer = config.Bind(sec, "TeamRewardPerPlayer", 1, new ConfigDescription("Reward per player for team completion", new AcceptableValueRange<int>(0, 10)));
+
+            ReviveProtectSeconds = config.Bind(sec, "ReviveProtectSeconds", 3, new ConfigDescription("Invincibility and no-aggro time after a revive (0 = off)", new AcceptableValueRange<int>(0, 10)));
+            PacksPerPoint = config.Bind(sec, "PacksPerPoint", 0, new ConfigDescription("Medical supplies spawned in the truck per completed extraction point (0 = off)", new AcceptableValueRange<int>(0, 5)));
 
             Main.Log.LogInfo("TruckPlus loaded");
         }
@@ -128,7 +144,6 @@ namespace TruckPlus
         //关卡开始时重置卡车复活次数、团灭标记和复活检测计时
         internal static void ResetTruckRevive()
         {
-            healTimers.Clear();
             teamRewardGiven = false;
             allPlayersDead = false;
             if (!SemiFunc.RunIsLevel()) return;
@@ -279,6 +294,85 @@ namespace TruckPlus
             SemiFunc.StatSetRunCurrency(cur + reward);
 
             Main.BugLog($"Team reward: {valid} players x {TeamRewardPerPlayer.Value} = {reward}, balance {cur} -> {cur + reward}");
+        }
+
+        //某个提取点完成时，在卡车内生成补给
+        internal static void OnPointCompleted()
+        {
+            if (PacksPerPoint.Value <= 0) return;
+            if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
+            if (!SemiFunc.RunIsLevel()) return;
+
+            var spawn = TruckSafetySpawnPoint.instance;
+            if (spawn == null) return;
+
+            for (int i = 0; i < PacksPerPoint.Value; i++)
+            {
+                if (!TryPickWeighted(SupplyTiers, out string asset)) continue;
+
+                var item = GetItem(asset);
+                if (item == null)
+                {
+                    Main.BugLog($"Item not found: {asset}");
+                    continue;
+                }
+
+                Vector3 pos = spawn.transform.position + Vector3.up * 0.8f
+                    + new Vector3(Random.Range(-0.4f, 0.4f), 0f, Random.Range(-0.4f, 0.4f));
+
+                SpawnItem(item, pos, Quaternion.identity);
+
+                Main.BugLog($"Extraction point completed, truck supply: {asset}");
+            }
+        }
+
+        //复活后给本地玩家一段无敌/不被索敌时间
+        internal static void ReviveProtect(PlayerAvatar avatar)
+        {
+            int seconds = ReviveProtectSeconds.Value;
+            if (seconds <= 1) return;
+            if (!avatar.isLocal) return;
+
+            avatar.playerHealth.InvincibleSet(seconds);
+            avatar.OverrideDisableEnemyInvestigate(seconds);
+
+            Main.BugLog($"Revive protection: {seconds}s");
+        }
+
+        //按资产名取物品
+        private static Item GetItem(string assetName)
+        {
+            if (string.IsNullOrEmpty(assetName)) return null;
+            StatsManager.instance.itemDictionary.TryGetValue(assetName, out var item);
+            return item;
+        }
+
+        //生成物品
+        private static void SpawnItem(Item item, Vector3 position, Quaternion rotation)
+        {
+            if (GameManager.Multiplayer())
+                PhotonNetwork.InstantiateRoomObject(item.prefab.ResourcePath, position, rotation, 0);
+            else
+                Object.Instantiate(item.prefab.Prefab, position, rotation);
+        }
+
+        //按权重取一个
+        private static bool TryPickWeighted((string asset, int weight)[] table, out string result)
+        {
+            result = null;
+
+            int total = 0;
+            foreach (var t in table) total += Mathf.Max(0, t.weight);
+            if (total <= 0) return false;
+
+            int r = Random.Range(0, total);
+            foreach (var t in table)
+            {
+                int w = Mathf.Max(0, t.weight);
+                if (r < w) { result = t.asset; return true; }
+                r -= w;
+            }
+            return false;
         }
     }
 }

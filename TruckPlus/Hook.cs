@@ -23,6 +23,14 @@ namespace TruckPlus
                 Truck.AllPlayersDeathSet();
             }
 
+            [HarmonyPatch("ReviveRPC")]
+            [HarmonyPostfix]
+            public static void ReviveRPC(PlayerAvatar __instance)
+            {
+                if (__instance == null) return;
+                Truck.ReviveProtect(__instance);
+            }
+
             [HarmonyPatch(typeof(PlayerAvatar), "CrouchRestUpgrade")]
             [HarmonyPostfix]
             public static void CrouchRestUpgrade(PlayerAvatar __instance)
@@ -69,6 +77,17 @@ namespace TruckPlus
             public static void GenerateDone()
             {
                 Truck.ResetTruckRevive();
+            }
+        }
+
+        [HarmonyPatch(typeof(RoundDirector))]
+        public static class RoundDirectorHook
+        {
+            [HarmonyPatch("ExtractionCompleted")]
+            [HarmonyPostfix]
+            public static void ExtractionCompleted()
+            {
+                Truck.OnPointCompleted();
             }
         }
 
