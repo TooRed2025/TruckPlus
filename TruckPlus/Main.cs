@@ -6,11 +6,12 @@ using HarmonyLib;
 namespace TruckPlus
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+    [BepInDependency("TooRed.TruckShelfScreen", BepInDependency.DependencyFlags.HardDependency)]
     public class Main : BaseUnityPlugin
     {
         private const string PluginGuid = "TooRed.TruckPlus";
         private const string PluginName = "TruckPlus";
-        private const string PluginVersion = "1.0.4";
+        private const string PluginVersion = "1.0.5";
         internal static ManualLogSource Log { get; private set; }
         public static ConfigEntry<string> DeBug { get; private set; }
 

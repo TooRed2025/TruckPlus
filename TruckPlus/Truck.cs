@@ -45,12 +45,12 @@ namespace TruckPlus
         private static bool teamRewardGiven;
 
         //复活次数
-        public static int TruckReviveCredits { get; private set; }
+        public static int TruckReviveCredits;
 
         public static bool allPlayersDead;
 
         //团队传送机会
-        public static bool TeamWipeUsed { get; private set; }
+        public static bool TeamWipeUsed;
 
         //提取点完成后生成的补给权重表
         private static readonly (string asset, int weight)[] SupplyTiers =
@@ -178,13 +178,12 @@ namespace TruckPlus
             if (!EnableTruckHeal.Value) return;
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
             if (!SemiFunc.RunIsLevel()) return;
-            if (avatar.isDisabled || avatar.deadSet) return;
             if (!SemiFunc.PerSecond(0.2f, avatar)) return;
+            if (avatar.isDisabled || avatar.deadSet) return;
             if (!avatar.RoomVolumeCheck.inTruck) return;
 
             var ph = avatar.playerHealth;
             if (ph.health <= 0 || ph.health >= ph.maxHealth) return;
-
             ph.HealOther(Mathf.Min(TruckHealAmount.Value, ph.maxHealth - ph.health), false);
         }
 

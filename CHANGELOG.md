@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+
+- Added a cargo shelf.
+- Added a screen in the truck.
+
 ## 1.0.4
 
 - Added revive protection: a short window of invincibility and no enemy targeting right after a revive.

@@ -38,6 +38,15 @@ namespace TruckPlus
                 if (!__instance.upgradeCrouchRestActive) return;
                 Truck.EnergyTick(__instance);
             }
+
+            //聊天打到货架屏幕
+            [HarmonyPatch("ChatMessageSpeak")]
+            [HarmonyPostfix]
+            public static void ChatMessageSpeak(PlayerAvatar __instance, string _message)
+            {
+                if (__instance == null) return;
+                ChatScreen.Add(__instance, _message);
+            }
         }
 
         [HarmonyPatch(typeof(PlayerDeathHead))]
@@ -101,7 +110,7 @@ namespace TruckPlus
                 Truck.BatteryChargeCost(__instance);
             }
         }
-
+        
         [HarmonyPatch(typeof(EnemyVision))]
         public static class EnemyVisionHook
         {

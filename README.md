@@ -4,6 +4,8 @@ Give the truck a little extra! This mod adds more features to the truck and make
 
 ## Features
 
+- **Cargo shelf** — tidies up the gear and other items that spawn at the start of each level.
+- **Screen in the truck** — a small screen on the back wall with three buttons. The rightmost button shows player chat.
 - **Revive at the truck** — every level gives you a limited number of revives. Carry a death head back to the truck and it gets back up right away.
 - **Revive protection** — right after a revive you are briefly invincible and enemies won't target you (3 seconds by default).
 - **Heal inside the truck** — stay in the truck and recover health over time.

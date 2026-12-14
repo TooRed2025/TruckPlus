@@ -5,7 +5,7 @@
 		<LangVersion>12</LangVersion>
 		<Nullable>disable</Nullable>
 		<Authors>TooRed</Authors>
-		<Version>1.0.3</Version>
+		<Version>1.0.5</Version>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<GameDirectory>D:\SteamLibrary\steamapps\common\REPO\</GameDirectory>
 		<GameExePath>$(GameDirectory)REPO.exe</GameExePath>
@@ -36,5 +36,13 @@
 	<ItemGroup>
 		<None Include="..\README.md" Link="README.md" CopyToPluginOutputDirectory="Always" />
 		<None Include="..\CHANGELOG.md" Link="CHANGELOG.md" CopyToPluginOutputDirectory="Always" />
+	</ItemGroup>
+
+	<!-- 货架屏幕模组：只用于编译，运行时不复制 -->
+	<ItemGroup>
+		<Reference Include="TruckShelfScreen">
+			<HintPath>$(BepInExDirectory)plugins\TooRed-TruckShelfScreen\TruckShelfScreen.dll</HintPath>
+			<Private>false</Private>
+		</Reference>
 	</ItemGroup>
 </Project>
