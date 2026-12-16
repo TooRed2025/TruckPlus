@@ -24,6 +24,7 @@ namespace TruckPlus
 
             DeBug = Config.Bind("General", "DebugMode", "Off", new ConfigDescription("Debug mode", new AcceptableValueList<string>("Off", "Debug", "All")));
             Truck.Init(Config);
+            ChatScreen.Init(Config);
             Harmony.PatchAll();
         }
 

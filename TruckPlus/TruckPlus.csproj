@@ -38,7 +38,6 @@
 		<None Include="..\CHANGELOG.md" Link="CHANGELOG.md" CopyToPluginOutputDirectory="Always" />
 	</ItemGroup>
 
-	<!-- 货架屏幕模组：只用于编译，运行时不复制 -->
 	<ItemGroup>
 		<Reference Include="TruckShelfScreen">
 			<HintPath>$(BepInExDirectory)plugins\TooRed-TruckShelfScreen\TruckShelfScreen.dll</HintPath>

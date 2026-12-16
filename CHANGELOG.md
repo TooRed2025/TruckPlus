@@ -4,6 +4,7 @@
 
 - Added a cargo shelf.
 - Added a screen in the truck.
+- Added a ChatBox in the screen Page0.
 
 ## 1.0.4
 

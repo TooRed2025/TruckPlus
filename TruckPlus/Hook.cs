@@ -39,7 +39,6 @@ namespace TruckPlus
                 Truck.EnergyTick(__instance);
             }
 
-            //聊天打到货架屏幕
             [HarmonyPatch("ChatMessageSpeak")]
             [HarmonyPostfix]
             public static void ChatMessageSpeak(PlayerAvatar __instance, string _message)
@@ -86,6 +85,13 @@ namespace TruckPlus
             public static void GenerateDone()
             {
                 Truck.ResetTruckRevive();
+            }
+
+            [HarmonyPatch("GenerateDone")]
+            [HarmonyPostfix]
+            public static void GenerateDonePostfix()
+            {
+                ChatScreen.Greet();
             }
         }
 

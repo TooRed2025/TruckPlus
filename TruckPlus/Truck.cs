@@ -29,16 +29,16 @@ namespace TruckPlus
         //全撤离点完成后在卡车里隐形
         public static ConfigEntry<bool> HideInTruckAfterExtraction { get; private set; }
 
-        //车内体力恢复速度（0=关闭）
+        //车内体力恢复速度
         public static ConfigEntry<int> TruckEnergyRate { get; private set; }
 
-        //全员归队奖励（0=关闭）
+        //全员归队奖励
         public static ConfigEntry<int> TeamRewardPerPlayer { get; private set; }
 
-        //复活保护时长（秒，0=关闭）
+        //复活保护时长
         public static ConfigEntry<int> ReviveProtectSeconds { get; private set; }
 
-        //每个提取点完成时在卡车内生成的补给数量（0=关闭）
+        //每个提取点完成时在卡车内生成的补给数量
         public static ConfigEntry<int> PacksPerPoint { get; private set; }
 
         //本关是否已发放
@@ -54,37 +54,41 @@ namespace TruckPlus
 
         //提取点完成后生成的补给权重表
         private static readonly (string asset, int weight)[] SupplyTiers =
-        {
+        [
             ("Item Health Pack Small", 80),
             ("Item Health Pack Medium", 15),
             ("Item Health Pack Large", 4),
             ("Item ReviveItem", 1),
-        };
+        ];
 
         internal static void Init(ConfigFile config)
         {
-            var sec = "Truck";
-            CostMultiplier = config.Bind(sec, "ChargeCostMultiplier", 0.9f,new ConfigDescription("Charging station power cost multiplier", new AcceptableValueRange<float>(0.1f, 1f)));
-            EnableKillCharge = config.Bind(sec, "EnableKillCharge", true, "Recharge the charging station by killing enemies");
-            PointsPerKill = config.Bind(sec, "PointsPerKill", 30,new ConfigDescription("Charge points per kill", new AcceptableValueRange<int>(0, 50)));
-            Diff1Mul = config.Bind(sec, "KillChargeDifficulty1", 0.1f, new ConfigDescription("Difficulty 1 multiplier", new AcceptableValueRange<float>(0f, 1f)));
-            Diff2Mul = config.Bind(sec, "KillChargeDifficulty2", 0.2f, new ConfigDescription("Difficulty 2 multiplier", new AcceptableValueRange<float>(0f, 1f)));
-            Diff3Mul = config.Bind(sec, "KillChargeDifficulty3", 0.3f, new ConfigDescription("Difficulty 3 multiplier", new AcceptableValueRange<float>(0f, 1f)));
+            var charge = "Charging Station";
+            var revive = "Revive";
+            var truck = "Truck";
 
-            AutoReviveAllPlayers = config.Bind<bool>(sec, "AutoReviveAllPlayers", true, "Auto revive all players when the whole team dies during a level");
-            TruckReviveExtra = config.Bind(sec, "TruckReviveExtra", 4, new ConfigDescription("Extra truck revives per level", new AcceptableValueRange<int>(0, 20)));
-            InstantRevive = config.Bind(sec, "InstantRevive", true, "Instantly revive when a death head reaches the extraction point");
-            TruckReviveHealth = config.Bind(sec, "TruckReviveHealth", 19,new ConfigDescription("Health after a truck revive", new AcceptableValueRange<int>(0, 49)));
+            //充电桩
+            CostMultiplier = config.Bind(charge, "ChargeCostMultiplier", 0.9f,new ConfigDescription("Charging station power cost multiplier", new AcceptableValueRange<float>(0.1f, 1f)));
+            EnableKillCharge = config.Bind(charge, "EnableKillCharge", true, "Recharge the charging station by killing enemies");
+            PointsPerKill = config.Bind(charge, "PointsPerKill", 30,new ConfigDescription("Charge points per kill", new AcceptableValueRange<int>(0, 50)));
+            Diff1Mul = config.Bind(charge, "KillChargeDifficulty1", 0.1f, new ConfigDescription("Difficulty 1 multiplier", new AcceptableValueRange<float>(0f, 1f)));
+            Diff2Mul = config.Bind(charge, "KillChargeDifficulty2", 0.2f, new ConfigDescription("Difficulty 2 multiplier", new AcceptableValueRange<float>(0f, 1f)));
+            Diff3Mul = config.Bind(charge, "KillChargeDifficulty3", 0.3f, new ConfigDescription("Difficulty 3 multiplier", new AcceptableValueRange<float>(0f, 1f)));
+            TruckEnergyRate = config.Bind(charge, "TruckEnergyRate", 1, new ConfigDescription("The additional energy points recovered per second inside the truck", new AcceptableValueRange<int>(0, 20)));
 
-            EnableTruckHeal = config.Bind(sec, "EnableTruckHeal", true, "Continuously heal while inside the truck");
-            TruckHealAmount = config.Bind(sec, "TruckHealAmount", 1, new ConfigDescription("Health restored per tick", new AcceptableValueRange<int>(1, 10)));
+            //复活
+            AutoReviveAllPlayers = config.Bind<bool>(revive, "AutoReviveAllPlayers", true, "Auto revive all players when the whole team dies during a level");
+            TruckReviveExtra = config.Bind(revive, "TruckReviveExtra", 4, new ConfigDescription("Extra truck revives per level", new AcceptableValueRange<int>(0, 20)));
+            InstantRevive = config.Bind(revive, "InstantRevive", true, "Instantly revive when a death head reaches the extraction point");
+            TruckReviveHealth = config.Bind(revive, "TruckReviveHealth", 19,new ConfigDescription("Health after a truck revive", new AcceptableValueRange<int>(0, 49)));
+            ReviveProtectSeconds = config.Bind(revive, "ReviveProtectSeconds", 3, new ConfigDescription("Invincibility and no-aggro time after a revive (0 = off)", new AcceptableValueRange<int>(0, 10)));
 
-            HideInTruckAfterExtraction = config.Bind(sec, "HideInTruckAfterExtraction", true, "enemies stop noticing players inside the truck after all extraction points are completed");
-            TruckEnergyRate = config.Bind(sec, "TruckEnergyRate", 1, new ConfigDescription("The additional energy points recovered per second inside the truck", new AcceptableValueRange<int>(0, 20)));
-            TeamRewardPerPlayer = config.Bind(sec, "TeamRewardPerPlayer", 1, new ConfigDescription("Reward per player for team completion", new AcceptableValueRange<int>(0, 10)));
-
-            ReviveProtectSeconds = config.Bind(sec, "ReviveProtectSeconds", 3, new ConfigDescription("Invincibility and no-aggro time after a revive (0 = off)", new AcceptableValueRange<int>(0, 10)));
-            PacksPerPoint = config.Bind(sec, "PacksPerPoint", 0, new ConfigDescription("Medical supplies spawned in the truck per completed extraction point (0 = off)", new AcceptableValueRange<int>(0, 5)));
+            //卡车
+            EnableTruckHeal = config.Bind(truck, "EnableTruckHeal", true, "Continuously heal while inside the truck");
+            TruckHealAmount = config.Bind(truck, "TruckHealAmount", 1, new ConfigDescription("Health restored per tick", new AcceptableValueRange<int>(1, 10)));
+            HideInTruckAfterExtraction = config.Bind(truck, "HideInTruckAfterExtraction", true, "enemies stop noticing players inside the truck after all extraction points are completed");
+            TeamRewardPerPlayer = config.Bind(truck, "TeamRewardPerPlayer", 1, new ConfigDescription("Reward per player for team completion", new AcceptableValueRange<int>(0, 10)));
+            PacksPerPoint = config.Bind(truck, "PacksPerPoint", 0, new ConfigDescription("Medical supplies spawned in the truck per completed extraction point (0 = off)", new AcceptableValueRange<int>(0, 5)));
 
             Main.Log.LogInfo("TruckPlus loaded");
         }
@@ -358,14 +362,14 @@ namespace TruckPlus
             result = null;
 
             int total = 0;
-            foreach (var t in table) total += Mathf.Max(0, t.weight);
+            foreach (var (_, weight) in table) total += Mathf.Max(0, weight);
             if (total <= 0) return false;
 
             int r = Random.Range(0, total);
-            foreach (var t in table)
+            foreach (var (asset, weight) in table)
             {
-                int w = Mathf.Max(0, t.weight);
-                if (r < w) { result = t.asset; return true; }
+                int w = Mathf.Max(0, weight);
+                if (r < w) { result = asset; return true; }
                 r -= w;
             }
             return false;
