@@ -1,6 +1,7 @@
 # TruckPlus
 
 Give the truck a little extra! This mod adds more features to the truck and makes it far more useful during a run.
+![Truck shelf and screen](https://raw.githubusercontent.com/TooRed2025/TruckShelfScreen/master/p1.png)
 
 ## Features
 
