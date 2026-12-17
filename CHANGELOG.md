@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.6
+
+- Due to many people expressing a preference for not having a screen, the functions have been separated
+- Made TruckShelfScreen optional: shelf and screen are only present when the separate TruckShelfScreen mod is installed.
+- ChatBox on the screen is now automatically disabled when TruckShelfScreen is not installed.
+
 ## 1.0.5
 
 - Added a cargo shelf.

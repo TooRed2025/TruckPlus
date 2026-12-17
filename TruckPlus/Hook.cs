@@ -43,6 +43,7 @@ namespace TruckPlus
             [HarmonyPostfix]
             public static void ChatMessageSpeak(PlayerAvatar __instance, string _message)
             {
+                if (!ChatScreen.ShelfScreenAvailable) return;
                 if (__instance == null) return;
                 ChatScreen.Add(__instance, _message);
             }
@@ -91,6 +92,7 @@ namespace TruckPlus
             [HarmonyPostfix]
             public static void GenerateDonePostfix()
             {
+                if (!ChatScreen.ShelfScreenAvailable) return;
                 ChatScreen.Greet();
             }
         }

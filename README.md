@@ -1,12 +1,9 @@
 # TruckPlus
 
 Give the truck a little extra! This mod adds more features to the truck and makes it far more useful during a run.
-![Truck shelf and screen](https://raw.githubusercontent.com/TooRed2025/TruckShelfScreen/master/p1.png)
 
 ## Features
 
-- **Cargo shelf** — tidies up the gear and other items that spawn at the start of each level.
-- **Screen in the truck** — a small screen on the back wall with three buttons. The rightmost button shows player chat.
 - **Revive at the truck** — every level gives you a limited number of revives. Carry a death head back to the truck and it gets back up right away.
 - **Revive protection** — right after a revive you are briefly invincible and enemies won't target you (3 seconds by default).
 - **Heal inside the truck** — stay in the truck and recover health over time.
@@ -19,7 +16,12 @@ Give the truck a little extra! This mod adds more features to the truck and make
 - **Supplies per extraction point** — each completed extraction point drops medical supplies inside the truck.
 - **Tweak it yourself** — if the effects feel too weak, change the default values in the config file.
 
+### Optional shelf and screen
+
+The cargo shelf and truck screen are added by the separate [TruckShelfScreen](https://thunderstore.io/c/repo/p/toored/TruckShelfScreen/) mod, which is optional. Install it if you want the shelf and screen; TruckPlus works without it.
+
+When TruckShelfScreen is installed, TruckPlus also puts the player chat on the screen's page 0. If TruckShelfScreen is not installed, that ChatBox feature is disabled automatically.
+
 ## Other
 
-- This is a trimmed-down version of some features from my another mod.
 - If you run into any bugs, they may come from a mistake I made while tidying this up. Please report them and I will fix it. You can find me on GitHub or Discord.

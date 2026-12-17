@@ -1,10 +1,9 @@
 {
   "name": "TruckPlus",
-  "version_number": "1.0.5",
+  "version_number": "1.0.6",
   "website_url": "https://github.com/TooRed2025/TruckPlus",
   "description": "Adds more quality-of-life features to the truck.",
   "dependencies": [
-    "BepInEx-BepInExPack-5.4.2305",
-    "toored-TruckShelfScreen-1.0.0"
+    "BepInEx-BepInExPack-5.4.2305"
   ]
 }
