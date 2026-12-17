@@ -23,6 +23,7 @@
 
 	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
 		<DebugType>portable</DebugType>
+		<CopyFilesToPluginOutputDirectoryOnBuild>false</CopyFilesToPluginOutputDirectoryOnBuild>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -34,14 +35,62 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Include="..\README.md" Link="README.md" CopyToPluginOutputDirectory="Always" />
-		<None Include="..\CHANGELOG.md" Link="CHANGELOG.md" CopyToPluginOutputDirectory="Always" />
-	</ItemGroup>
-
-	<ItemGroup>
 		<Reference Include="TruckShelfScreen">
 			<HintPath>$(BepInExDirectory)plugins\TooRed-TruckShelfScreen\TruckShelfScreen.dll</HintPath>
 			<Private>false</Private>
 		</Reference>
 	</ItemGroup>
+
+	<!-- Release输出 -->
+	<Target Name="CopyReleaseFilesToPlugins" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+		<PropertyGroup>
+			<_PluginOutDir>$(MSBuildProjectDirectory)\..\plugins\</_PluginOutDir>
+		</PropertyGroup>
+
+		<ItemGroup>
+			<_ReleaseFile Include="$(TargetPath)" DestName="TruckPlus.dll" />
+			<_ReleaseFile Include="$(MSBuildProjectDirectory)\..\README.md" DestName="README.md" />
+			<_ReleaseFile Include="$(MSBuildProjectDirectory)\..\manifest.json" DestName="manifest.json" />
+			<_ReleaseFile Include="$(MSBuildProjectDirectory)\..\icon.png" DestName="icon.png" />
+			<_ReleaseFile Include="$(MSBuildProjectDirectory)\..\CHANGELOG.md" DestName="CHANGELOG.md" />
+		</ItemGroup>
+
+		<Delete Files="$(_PluginOutDir)TruckPlus.pdb;$(_PluginOutDir)TruckPlus.deps.json;$(_PluginOutDir)TruckPlus.xml" />
+
+		<MakeDir Directories="$(_PluginOutDir)" />
+		<Copy SourceFiles="@(_ReleaseFile)"
+		      DestinationFiles="@(_ReleaseFile->'$(_PluginOutDir)%(DestName)')"
+		      SkipUnchangedFiles="true" />
+
+		<Message Importance="high" Text="[Release] 已输出 5 个文件到 $(_PluginOutDir)" />
+	</Target>
+
+	<!-- Release打包 -->
+	<Target Name="ZipReleasePlugin" AfterTargets="CopyReleaseFilesToPlugins" Condition="'$(Configuration)' == 'Release'">
+		<PropertyGroup>
+			<_PluginOutDir>$(MSBuildProjectDirectory)\..\plugins\</_PluginOutDir>
+			<_ZipStage>$(IntermediateOutputPath)pluginzip\</_ZipStage>
+		</PropertyGroup>
+
+		<ItemGroup>
+			<_ReleaseFile Include="$(TargetPath)" DestName="TruckPlus.dll" />
+			<_ReleaseFile Include="$(MSBuildProjectDirectory)\..\README.md" DestName="README.md" />
+			<_ReleaseFile Include="$(MSBuildProjectDirectory)\..\manifest.json" DestName="manifest.json" />
+			<_ReleaseFile Include="$(MSBuildProjectDirectory)\..\icon.png" DestName="icon.png" />
+			<_ReleaseFile Include="$(MSBuildProjectDirectory)\..\CHANGELOG.md" DestName="CHANGELOG.md" />
+		</ItemGroup>
+
+		<RemoveDir Directories="$(_ZipStage)" />
+		<Copy SourceFiles="@(_ReleaseFile)" DestinationFolder="$(_ZipStage)" />
+
+		<Delete Files="$(IntermediateOutputPath)TruckPlus.zip" />
+		<ZipDirectory SourceDirectory="$(_ZipStage)"
+		              DestinationFile="$(IntermediateOutputPath)TruckPlus.zip" />
+
+		<Copy SourceFiles="$(IntermediateOutputPath)TruckPlus.zip"
+		      DestinationFiles="$(_PluginOutDir)TruckPlus.zip"
+		      SkipUnchangedFiles="true" />
+
+		<Message Importance="high" Text="[Release] 已打包 $(_PluginOutDir)TruckPlus.zip" />
+	</Target>
 </Project>
